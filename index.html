@@ -349,6 +349,11 @@ input[type=date]{font-size:14px;padding:8px 0;font-weight:400}
 /* Saldo atual → saldo desejado: dois números enormes e uma seta */
 .row2{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:0 clamp(12px,3vw,32px);align-items:end}
 .row2>.g{min-width:0}
+.ajuste-opcoes{display:flex;flex-wrap:wrap;gap:16px;margin-top:20px}
+.ajuste-opcoes>.g{flex:1 1 220px;min-width:0}
+.ajuste-opcoes select{width:100%;min-height:44px;background:var(--bg);color:var(--tx);border:1px solid var(--ln);padding:8px;font:inherit}
+.ajuste-maximos{display:flex;flex-wrap:wrap;gap:12px;margin-top:16px}
+.ajuste-maximos button{min-height:44px;white-space:normal;text-align:left}
 .seta-saldo{padding-bottom:42px;font-family:var(--f-num);font-size:34px;font-weight:100;color:var(--pri);line-height:1}
 .lbl{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:6px;font-family:var(--f-num);font-size:10.5px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:var(--di)}
 .lbl-ficha{font-family:var(--f-num);font-size:10px;font-weight:500;letter-spacing:.06em;text-transform:none;color:var(--ok)}
@@ -967,11 +972,28 @@ body.claro .lc-dec.on{color:#1d1300}
           </div>
         </div>
 
+        <div class="ajuste-opcoes">
+          <div class="g"><label class="lbl" for="modoAjuste">Como ajustar</label>
+            <select id="modoAjuste" onchange="atualizarPrevia()">
+              <option value="alvo">Informar saldo final</option>
+              <option value="baixar">Baixar uma quantidade</option>
+              <option value="aumentar">Aumentar uma quantidade</option>
+              <option value="maxBaixar">Baixar o máximo possível</option>
+              <option value="maxAumentar">Aumentar o máximo possível</option>
+            </select>
+          </div>
+          <div class="g" id="grupoQuantidade" hidden><label class="lbl" for="quantidadeAjuste">Quantidade da diferença (sem sinal)</label><input type="text" inputmode="decimal" autocomplete="off" id="quantidadeAjuste" oninput="atualizarPrevia()"><span class="eco" id="ecoQuantidade"></span></div>
+        </div>
+        <div class="ajuste-maximos">
+          <button type="button" class="btn mini" onclick="$('modoAjuste').value='maxBaixar';atualizarPrevia()">Baixar o máximo possível</button>
+          <button type="button" class="btn mini" onclick="$('modoAjuste').value='maxAumentar';atualizarPrevia()">Aumentar o máximo possível</button>
+        </div>
         <div class="row2">
           <div class="g"><label class="lbl" for="saldoAtual">Saldo atual no ERP <span class="lbl-ficha" id="lblSaldoFicha" hidden>lido da ficha, confira</span></label><input type="text" inputmode="decimal" autocomplete="off" id="saldoAtual" oninput="$('lblSaldoFicha').hidden=true;atualizarPrevia()"><span class="eco" id="ecoAtual"></span></div>
           <span class="seta-saldo" aria-hidden="true">→</span>
           <div class="g"><label class="lbl" for="saldoAlvo">Saldo desejado</label><input type="text" inputmode="decimal" autocomplete="off" id="saldoAlvo" oninput="atualizarPrevia()"><span class="eco" id="ecoAlvo"></span></div>
         </div>
+        <p class="limite-erp" id="ajusteExplicacao" aria-live="polite" hidden></p>
         <div class="previa vazia" id="previa"></div>
         <p class="limite-erp">Limite do ERP: 999,99% por documento. O que não couber fica indicado como saldo sem cobertura.</p>
         <div class="motivos" id="motivos" role="group" aria-label="Motivo do ajuste (opcional)"></div>
@@ -1019,7 +1041,7 @@ body.claro .lc-dec.on{color:#1d1300}
    Pedalada do Delei
    Ao publicar uma versão nova, aumente VERSAO aqui e no sw.js.
    ========================================================= */
-const VERSAO = '6.0.3';
+const VERSAO = '6.0.4';
 /* Efeitos visuais (fx/movimento.js e fx/vivo.js): são só enfeite, então qualquer falha aqui é ignorada */
 const fx = (nome, ...a) => { try { if (window.FXM) window.FXM(nome, ...a); if (window.FXV) window.FXV(nome, ...a); } catch(e) {} };
 
@@ -1240,7 +1262,7 @@ function salvarSessao(){
   const base = { v:4, produtoAtual, docsDisponiveis, filtro, fichaInfo, correcao };
   if (sol) { ls.set(SESS_KEY, JSON.stringify({ ...base, sol })); return; }
   if (faseAtual === 'fase2') {
-    ls.set(SESS_KEY, JSON.stringify({ ...base, rascunho: { atual:$('saldoAtual').value, alvo:$('saldoAlvo').value, motivo:motivoAtual } }));
+    ls.set(SESS_KEY, JSON.stringify({ ...base, rascunho: { atual:$('saldoAtual').value, alvo:$('saldoAlvo').value, motivo:motivoAtual, modo:$('modoAjuste').value, quantidade:$('quantidadeAjuste').value } }));
     return;
   }
   ls.del(SESS_KEY);
@@ -1259,6 +1281,7 @@ function restaurarSessao(){
     correcao = d.correcao || null;
     $('perDe').value = filtro.de || ''; $('perAte').value = filtro.ate || '';
     if (temSol) {
+      resetarModoAjuste();
       sol = d.sol; motivoAtual = sol.motivo || '';
       $('saldoAtual').value = fmtCampo(sol.atual); $('saldoAlvo').value = fmtCampo(sol.alvo);
       preencherInfoProduto(); renderListaDocs(); renderMotivos();
@@ -1267,6 +1290,9 @@ function restaurarSessao(){
       toast('Ajuste em andamento recuperado.', 'ok');
     } else {
       const r = d.rascunho;
+      resetarModoAjuste();
+      if (['alvo','baixar','aumentar','maxBaixar','maxAumentar'].includes(r.modo)) $('modoAjuste').value = r.modo;
+      $('quantidadeAjuste').value = txt(r.quantidade);
       motivoAtual = MOTIVOS.includes(r.motivo) ? r.motivo : '';
       $('saldoAtual').value = txt(r.atual); $('saldoAlvo').value = txt(r.alvo);
       preencherInfoProduto(); renderListaDocs(); renderMotivos();
@@ -1354,6 +1380,7 @@ function abandonar(){
   return false;
 }
 function limparGeral(){
+  resetarModoAjuste();
   fecharDialogo(null); fecharFlutuante();
   abandonar();
   $('textoPdf').value = ''; $('saldoAtual').value = ''; $('saldoAlvo').value = '';
@@ -1367,6 +1394,7 @@ function limparGeral(){
 }
 function corrigirSaldos(){
   const s = sol; if (!s) return;
+  resetarModoAjuste();
   const interrompido = abandonar();
   fecharFlutuante();
   sol = null; ls.del(SESS_KEY);
@@ -1477,6 +1505,7 @@ function processarFase1(){
   else if (!mp) toast('O código do produto não foi encontrado na ficha. O ajuste não ficará salvo no produto.', 'warn');
   else if (difRepetida) toast('Uma REQ apareceu repetida com quantidades diferentes. Só a primeira foi usada.', 'warn');
 
+  resetarModoAjuste();
   $('saldoAtual').value = saldoFinal != null ? fmtCampo(saldoFinal) : '';
   $('saldoAlvo').value = '';
   $('lblSaldoFicha').hidden = saldoFinal == null;
@@ -1488,6 +1517,7 @@ function processarFase1(){
 }
 
 function pularParaFase2(){
+  resetarModoAjuste();
   produtoAtual = { cod:'N/D', nome:'Ajuste manual' }; docsDisponiveis = []; fichaInfo = null;
   $('saldoAtual').value = ''; $('saldoAlvo').value = ''; $('lblSaldoFicha').hidden = true;
   aplicarCorrecao(null);
@@ -1720,7 +1750,38 @@ const nomeOp = op => op === 'estorno' ? 'Subtração' : 'Adição';
 const efeitoAtual = op => op === 'estorno' ? 'aumenta o saldo atual' : 'diminui o saldo atual';
 const efeitoOp = op => op === 'estorno' ? 'aumenta o saldo' : 'reduz o saldo';
 
+/* A diferença fica fixa mesmo quando o saldo atual é atualizado. Os máximos
+   reutilizam o planejador para respeitar filtros, escolhas e recusas do ERP. */
+function resetarModoAjuste(){
+  $('modoAjuste').value = 'alvo'; $('quantidadeAjuste').value = '';
+  $('saldoAlvo').readOnly = false; $('grupoQuantidade').hidden = true;
+  $('ajusteExplicacao').hidden = true;
+}
+function sincronizarAjuste(){
+  const modo = $('modoAjuste').value, relativo = modo === 'baixar' || modo === 'aumentar';
+  const a = num($('saldoAtual').value), aviso = $('ajusteExplicacao');
+  $('grupoQuantidade').hidden = !relativo;
+  $('saldoAlvo').readOnly = modo !== 'alvo';
+  aviso.hidden = modo === 'alvo';
+  if (modo === 'alvo') return;
+  let q = num($('quantidadeAjuste').value);
+  if (modo === 'maxBaixar' || modo === 'maxAumentar') {
+    const teto = docsDisponiveis.reduce((s, d) => s + Math.min(calcularMaxEstorno(d.tamanhoOriginal), maxQtdErp(d.tamanhoOriginal)), 0);
+    const pl = Number.isFinite(a) ? planejar(a, modo === 'maxBaixar' ? 0 : r4(a + teto)) : null;
+    q = pl && !pl.erro ? pl.mov : 0;
+  }
+  const baixa = modo === 'baixar' || modo === 'maxBaixar';
+  const valido = Number.isFinite(a) && Number.isFinite(q) && q >= 0;
+  const alvo = valido ? r4(a + (baixa ? -q : q)) : NaN;
+  $('saldoAlvo').value = valido ? fmtCampo(alvo) : '';
+  ecoNumero('quantidadeAjuste', 'ecoQuantidade');
+  aviso.textContent = !Number.isFinite(a) ? 'Informe o saldo atual do ERP ou cole uma ficha atualizada.'
+    : !Number.isFinite(q) || q < 0 ? 'Informe uma quantidade positiva, sem sinal. Use Baixar ou Aumentar para escolher o sentido.'
+    : `${baixa ? 'Baixar' : 'Aumentar'} ${br(q)} pçs: saldo de ${br(a)} para ${br(alvo)}.` +
+      (!relativo ? ' Máximo calculado com as REQs disponíveis e os limites conhecidos da ficha; confira no ERP.' : ' A diferença será aplicada ao saldo atual informado.');
+}
 function atualizarPrevia(){
+  sincronizarAjuste();
   fx('digitar');
   const box = $('previa'), a = num($('saldoAtual').value), b = num($('saldoAlvo').value);
   const pl = planejar(a, b);
@@ -1765,6 +1826,7 @@ function setMotivo(m){ motivoAtual = motivoAtual === m ? '' : m; renderMotivos()
 
 /* ===== CALCULAR ===== */
 function processarFase2(copiarPrimeiro){
+  sincronizarAjuste();
   const atual = num($('saldoAtual').value), alvo = num($('saldoAlvo').value);
   if (isNaN(atual)) { toast('Informe o saldo atual.', 'err'); fx('erro', $('saldoAtual')); $('saldoAtual').focus(); return; }
   if (isNaN(alvo)) { toast('Informe o saldo desejado.', 'err'); $('saldoAlvo').focus(); return; }
