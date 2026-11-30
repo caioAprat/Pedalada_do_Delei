@@ -1,0 +1,26 @@
+name: Conferir versão publicada
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  conferir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - name: Conferir HTML e service worker públicos
+        shell: bash
+        run: |
+          esperado=$(sed -n "s/^const VERSAO = '\([^']*\)';/\1/p" index.html)
+          for tentativa in $(seq 1 16); do
+            curl -fsSL --connect-timeout 5 --max-time 10 -H 'Cache-Control: no-cache' "https://pedalada-do-delei.caiofelix0709.workers.dev/index.html?verificar=${GITHUB_SHA}" -o /tmp/pedalada.html || true
+            curl -fsSL --connect-timeout 5 --max-time 10 -H 'Cache-Control: no-cache' "https://pedalada-do-delei.caiofelix0709.workers.dev/sw.js?verificar=${GITHUB_SHA}" -o /tmp/pedalada-sw.js || true
+            atual=$(sed -n "s/^const VERSAO = '\([^']*\)';/\1/p" /tmp/pedalada.html 2>/dev/null)
+            worker=$(sed -n "s/^const VERSAO = '\([^']*\)';/\1/p" /tmp/pedalada-sw.js 2>/dev/null)
+            echo "Esperada: $esperado; HTML público: $atual; SW público: $worker"
+            if [ "$atual" = "$esperado" ] && [ "$worker" = "$esperado" ]; then exit 0; fi
+            sleep 10
+          done
+          echo '::error::O endereço público não entregou a versão esperada.'
+          exit 1

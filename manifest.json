@@ -1,7 +1,11 @@
 {
   "name": "Pedalada do Delei",
   "short_name": "Pedalada",
-  "start_url": "index.html",
+  "id": "./index.html",
+  "start_url": "./index.html",
+  "scope": "./",
+  "description": "Ajustes de saldo de estoque e inventário, com funcionamento offline.",
+  "lang": "pt-BR",
   "display": "standalone",
   "background_color": "#080706",
   "theme_color": "#080706",

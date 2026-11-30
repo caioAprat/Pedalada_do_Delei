@@ -351,7 +351,10 @@ input[type=date]{font-size:14px;padding:8px 0;font-weight:400}
 .row2>.g{min-width:0}
 .ajuste-opcoes{display:flex;flex-wrap:wrap;gap:16px;margin-top:20px}
 .ajuste-opcoes>.g{flex:1 1 220px;min-width:0}
-.ajuste-opcoes select{width:100%;min-height:44px;background:var(--bg);color:var(--tx);border:1px solid var(--ln);padding:8px;font:inherit}
+.ajuste-contador{display:flex;align-items:center;gap:16px;max-width:340px}
+.ajuste-contador input{min-width:0;text-align:center;font-size:28px;font-variant-numeric:tabular-nums}
+.ajuste-contador button{flex:0 0 48px;width:48px;height:48px;border:1px solid var(--ln);background:var(--sf);color:var(--pri);font-size:30px;cursor:pointer;touch-action:manipulation}
+.ajuste-contador button:hover{border-color:var(--pri)}
 .ajuste-maximos{display:flex;flex-wrap:wrap;gap:12px;margin-top:16px}
 .ajuste-maximos button{min-height:44px;white-space:normal;text-align:left}
 .seta-saldo{padding-bottom:42px;font-family:var(--f-num);font-size:34px;font-weight:100;color:var(--pri);line-height:1}
@@ -916,6 +919,7 @@ body.claro .lc-dec.on{color:#1d1300}
         </div>
       </div>
     </div>
+    <div class="cfg-row"><div><span class="cfg-lbl">Aplicativo no computador ou celular</span><span class="cfg-desc">Instale para abrir por um ícone e continuar usando sem internet.</span></div><button type="button" class="btn mini" id="btnInstalar" onclick="instalarApp()">Instalar Pedalada</button></div>
     <p class="cfg-desc" style="text-align:center;margin-top:10px" id="cfgVersao"></p>
   </div>
 </aside>
@@ -973,16 +977,15 @@ body.claro .lc-dec.on{color:#1d1300}
         </div>
 
         <div class="ajuste-opcoes">
-          <div class="g"><label class="lbl" for="modoAjuste">Como ajustar</label>
-            <select id="modoAjuste" onchange="atualizarPrevia()">
-              <option value="alvo">Informar saldo final</option>
-              <option value="baixar">Baixar uma quantidade</option>
-              <option value="aumentar">Aumentar uma quantidade</option>
-              <option value="maxBaixar">Baixar o máximo possível</option>
-              <option value="maxAumentar">Aumentar o máximo possível</option>
-            </select>
+          <input type="hidden" id="modoAjuste" value="alvo">
+          <div class="g" id="grupoQuantidade"><label class="lbl" for="quantidadeAjuste">Diferença a ajustar</label>
+            <div class="ajuste-contador">
+              <button type="button" id="menosAjuste" onclick="alterarDiferenca(-1)" aria-label="Diminuir uma peça">−</button>
+              <input type="text" inputmode="decimal" autocomplete="off" id="quantidadeAjuste" value="0" oninput="$('modoAjuste').value='diferenca';atualizarPrevia()">
+              <button type="button" id="maisAjuste" onclick="alterarDiferenca(1)" aria-label="Aumentar uma peça">+</button>
+            </div>
+            <span class="eco" id="ecoQuantidade"></span>
           </div>
-          <div class="g" id="grupoQuantidade" hidden><label class="lbl" for="quantidadeAjuste">Quantidade da diferença (sem sinal)</label><input type="text" inputmode="decimal" autocomplete="off" id="quantidadeAjuste" oninput="atualizarPrevia()"><span class="eco" id="ecoQuantidade"></span></div>
         </div>
         <div class="ajuste-maximos">
           <button type="button" class="btn mini" onclick="$('modoAjuste').value='maxBaixar';atualizarPrevia()">Baixar o máximo possível</button>
@@ -991,7 +994,7 @@ body.claro .lc-dec.on{color:#1d1300}
         <div class="row2">
           <div class="g"><label class="lbl" for="saldoAtual">Saldo atual no ERP <span class="lbl-ficha" id="lblSaldoFicha" hidden>lido da ficha, confira</span></label><input type="text" inputmode="decimal" autocomplete="off" id="saldoAtual" oninput="$('lblSaldoFicha').hidden=true;atualizarPrevia()"><span class="eco" id="ecoAtual"></span></div>
           <span class="seta-saldo" aria-hidden="true">→</span>
-          <div class="g"><label class="lbl" for="saldoAlvo">Saldo desejado</label><input type="text" inputmode="decimal" autocomplete="off" id="saldoAlvo" oninput="atualizarPrevia()"><span class="eco" id="ecoAlvo"></span></div>
+          <div class="g"><label class="lbl" for="saldoAlvo">Saldo desejado</label><input type="text" inputmode="decimal" autocomplete="off" id="saldoAlvo" oninput="$('modoAjuste').value='alvo';atualizarPrevia()"><span class="eco" id="ecoAlvo"></span></div>
         </div>
         <p class="limite-erp" id="ajusteExplicacao" aria-live="polite" hidden></p>
         <div class="previa vazia" id="previa"></div>
@@ -1012,7 +1015,7 @@ body.claro .lc-dec.on{color:#1d1300}
         <div id="listaPassos"></div>
       </div>
     </section>
-    <div class="rodape"><span>Feito por Caio A.</span><span class="ver" id="lblVersao"></span><button type="button" class="ovo" onclick="brunoSusto()" onmouseenter="prepararSusto()" onfocus="prepararSusto()" ontouchstart="prepararSusto()">Clique aqui se você é o Bruno</button></div>
+    <div class="rodape"><span>Feito por Caio A.</span><span class="ver" id="lblVersao"></span><button type="button" class="btn mini" id="atalhoInstalar" onclick="instalarApp()">Instalar Pedalada</button><button type="button" class="ovo" onclick="brunoSusto()" onmouseenter="prepararSusto()" onfocus="prepararSusto()" ontouchstart="prepararSusto()">Clique aqui se você é o Bruno</button></div>
   </main>
 
   <aside class="rail rail-dir" aria-label="Painel do dia">
@@ -1041,7 +1044,7 @@ body.claro .lc-dec.on{color:#1d1300}
    Pedalada do Delei
    Ao publicar uma versão nova, aumente VERSAO aqui e no sw.js.
    ========================================================= */
-const VERSAO = '6.0.4';
+const VERSAO = '6.0.5';
 /* Efeitos visuais (fx/movimento.js e fx/vivo.js): são só enfeite, então qualquer falha aqui é ignorada */
 const fx = (nome, ...a) => { try { if (window.FXM) window.FXM(nome, ...a); if (window.FXV) window.FXV(nome, ...a); } catch(e) {} };
 
@@ -1291,8 +1294,12 @@ function restaurarSessao(){
     } else {
       const r = d.rascunho;
       resetarModoAjuste();
-      if (['alvo','baixar','aumentar','maxBaixar','maxAumentar'].includes(r.modo)) $('modoAjuste').value = r.modo;
+      if (['alvo','diferenca','baixar','aumentar','maxBaixar','maxAumentar'].includes(r.modo)) $('modoAjuste').value = r.modo;
       $('quantidadeAjuste').value = txt(r.quantidade);
+      if (r.modo === 'baixar' || r.modo === 'aumentar') {
+        $('quantidadeAjuste').value = fmtCampo(num(txt(r.quantidade)) * (r.modo === 'baixar' ? -1 : 1));
+        $('modoAjuste').value = 'diferenca';
+      }
       motivoAtual = MOTIVOS.includes(r.motivo) ? r.motivo : '';
       $('saldoAtual').value = txt(r.atual); $('saldoAlvo').value = txt(r.alvo);
       preencherInfoProduto(); renderListaDocs(); renderMotivos();
@@ -1753,30 +1760,41 @@ const efeitoOp = op => op === 'estorno' ? 'aumenta o saldo' : 'reduz o saldo';
 /* A diferença fica fixa mesmo quando o saldo atual é atualizado. Os máximos
    reutilizam o planejador para respeitar filtros, escolhas e recusas do ERP. */
 function resetarModoAjuste(){
-  $('modoAjuste').value = 'alvo'; $('quantidadeAjuste').value = '';
-  $('saldoAlvo').readOnly = false; $('grupoQuantidade').hidden = true;
+  $('modoAjuste').value = 'alvo'; $('quantidadeAjuste').value = '0';
+  $('saldoAlvo').readOnly = false;
   $('ajusteExplicacao').hidden = true;
 }
+function alterarDiferenca(passo){
+  const a = num($('saldoAtual').value), b = num($('saldoAlvo').value);
+  const q = $('modoAjuste').value === 'alvo' ? (Number.isFinite(a) && Number.isFinite(b) ? r4(b-a) : 0) : num($('quantidadeAjuste').value);
+  $('quantidadeAjuste').value = fmtCampo(r4((Number.isFinite(q) ? q : 0) + passo));
+  $('modoAjuste').value = 'diferenca'; atualizarPrevia();
+}
 function sincronizarAjuste(){
-  const modo = $('modoAjuste').value, relativo = modo === 'baixar' || modo === 'aumentar';
+  const modo = $('modoAjuste').value, relativo = modo === 'diferenca' || modo === 'baixar' || modo === 'aumentar';
   const a = num($('saldoAtual').value), aviso = $('ajusteExplicacao');
-  $('grupoQuantidade').hidden = !relativo;
-  $('saldoAlvo').readOnly = modo !== 'alvo';
+  $('saldoAlvo').readOnly = false;
   aviso.hidden = modo === 'alvo';
-  if (modo === 'alvo') return;
+  if (modo === 'alvo') {
+    const b = num($('saldoAlvo').value);
+    $('quantidadeAjuste').value = fmtCampo(Number.isFinite(a) && Number.isFinite(b) ? r4(b-a) : 0);
+    ecoNumero('quantidadeAjuste', 'ecoQuantidade'); return;
+  }
   let q = num($('quantidadeAjuste').value);
   if (modo === 'maxBaixar' || modo === 'maxAumentar') {
     const teto = docsDisponiveis.reduce((s, d) => s + Math.min(calcularMaxEstorno(d.tamanhoOriginal), maxQtdErp(d.tamanhoOriginal)), 0);
     const pl = Number.isFinite(a) ? planejar(a, modo === 'maxBaixar' ? 0 : r4(a + teto)) : null;
     q = pl && !pl.erro ? pl.mov : 0;
   }
-  const baixa = modo === 'baixar' || modo === 'maxBaixar';
-  const valido = Number.isFinite(a) && Number.isFinite(q) && q >= 0;
+  const baixa = modo === 'baixar' || modo === 'maxBaixar' || (modo === 'diferenca' && q < 0);
+  if (!relativo) $('quantidadeAjuste').value = fmtCampo(baixa ? -q : q);
+  const valido = Number.isFinite(a) && Number.isFinite(q) && (modo === 'diferenca' || q >= 0);
+  q = Math.abs(q);
   const alvo = valido ? r4(a + (baixa ? -q : q)) : NaN;
   $('saldoAlvo').value = valido ? fmtCampo(alvo) : '';
   ecoNumero('quantidadeAjuste', 'ecoQuantidade');
   aviso.textContent = !Number.isFinite(a) ? 'Informe o saldo atual do ERP ou cole uma ficha atualizada.'
-    : !Number.isFinite(q) || q < 0 ? 'Informe uma quantidade positiva, sem sinal. Use Baixar ou Aumentar para escolher o sentido.'
+    : !valido ? 'Informe uma diferença válida. Exemplo: -3 para baixar ou 3 para aumentar.'
     : `${baixa ? 'Baixar' : 'Aumentar'} ${br(q)} pçs: saldo de ${br(a)} para ${br(alvo)}.` +
       (!relativo ? ' Máximo calculado com as REQs disponíveis e os limites conhecidos da ficha; confira no ERP.' : ' A diferença será aplicada ao saldo atual informado.');
 }
@@ -3217,14 +3235,34 @@ window.addEventListener('focus', () => document.body.classList.remove('pausado')
 $('lblVersao').textContent = 'v' + VERSAO;
 $('cfgVersao').textContent = 'Versão ' + VERSAO;
 let swEsperando = null, atualizando = false;
+let conviteInstalar = null;
+const appInstalado = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+function atualizarInstalacao(){
+  ['btnInstalar','atalhoInstalar'].forEach(id => { $(id).hidden = appInstalado(); });
+}
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); conviteInstalar = e; atualizarInstalacao(); });
+window.addEventListener('appinstalled', () => { conviteInstalar = null; ['btnInstalar','atalhoInstalar'].forEach(id => $(id).hidden = true); toast('Pedalada instalado. Abra pelo ícone do aplicativo.', 'ok'); });
+async function instalarApp(){
+  if (conviteInstalar) {
+    const convite = conviteInstalar; conviteInstalar = null;
+    try { await convite.prompt(); await convite.userChoice; } catch(e) { toast('Abra o menu do navegador para instalar o Pedalada.', 'warn'); }
+    return;
+  }
+  const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  await dialogo({titulo:'Instalar Pedalada', texto:ios
+    ? 'No Safari: toque em Compartilhar, depois em Adicionar à Tela de Início e confirme em Adicionar.'
+    : 'No Chrome ou Edge: abra o menu ⋮ ou … no canto superior direito, procure Instalar Pedalada ou Aplicativos → Instalar este site como aplicativo e confirme em Instalar. Se a opção não aparecer, abra este endereço no Chrome ou Edge atualizado.', confirmar:'Entendi'});
+}
+atualizarInstalacao();
 function atualizarApp(){
+  salvarSessao();
   if (!swEsperando) { location.reload(); return; }
   atualizando = true; swEsperando.postMessage('ATUALIZAR_AGORA');
 }
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', async () => {
     try {
-      const reg = await navigator.serviceWorker.register('sw.js');
+      const reg = await navigator.serviceWorker.register('sw.js', { updateViaCache:'none' });
       const avisar = w => { swEsperando = w; $('novaVersao').hidden = false; };
       if (reg.waiting && navigator.serviceWorker.controller) avisar(reg.waiting);
       reg.addEventListener('updatefound', () => {
@@ -3232,6 +3270,7 @@ if ('serviceWorker' in navigator) {
         w.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) avisar(w); });
       });
       navigator.serviceWorker.addEventListener('controllerchange', () => { if (atualizando) location.reload(); });
+      reg.update().catch(() => {});
       setInterval(() => reg.update().catch(() => {}), 30 * 60 * 1000);
       document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
     } catch(e) {}
