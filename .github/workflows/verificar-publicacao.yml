@@ -18,8 +18,12 @@ jobs:
             curl -fsSL --connect-timeout 5 --max-time 10 -H 'Cache-Control: no-cache' "https://pedalada-do-delei.caiofelix0709.workers.dev/sw.js?verificar=${GITHUB_SHA}" -o /tmp/pedalada-sw.js || true
             atual=$(sed -n "s/^const VERSAO = '\([^']*\)';/\1/p" /tmp/pedalada.html 2>/dev/null)
             worker=$(sed -n "s/^const VERSAO = '\([^']*\)';/\1/p" /tmp/pedalada-sw.js 2>/dev/null)
-            echo "Esperada: $esperado; HTML público: $atual; SW público: $worker"
-            if [ "$atual" = "$esperado" ] && [ "$worker" = "$esperado" ]; then exit 0; fi
+            curl -fsSL --connect-timeout 5 --max-time 10 "https://pedalada-do-delei.caiofelix0709.workers.dev/?jarvis=${GITHUB_RUN_ID}" -o /tmp/pedalada-raiz.html || true
+            raiz=$(sed -n "s/^const VERSAO = '\([^']*\)';/\1/p" /tmp/pedalada-raiz.html 2>/dev/null)
+            curl -fsSL --connect-timeout 5 --max-time 10 "https://pedalada-do-delei.caiofelix0709.workers.dev/" -o /tmp/pedalada-sem-query.html || true
+            semquery=$(sed -n "s/^const VERSAO = '\([^']*\)';/\1/p" /tmp/pedalada-sem-query.html 2>/dev/null)
+            echo "Esperada: $esperado; HTML público: $atual; SW público: $worker; raiz Jarvis: $raiz; raiz simples: $semquery"
+            if [ "$atual" = "$esperado" ] && [ "$worker" = "$esperado" ] && [ "$raiz" = "$esperado" ] && [ "$semquery" = "$esperado" ]; then exit 0; fi
             sleep 10
           done
           echo '::error::O endereço público não entregou a versão esperada.'
