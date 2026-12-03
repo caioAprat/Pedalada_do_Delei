@@ -1,0 +1,25 @@
+name: Publicar Pedalada para o Jarvis
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pedalada-pages
+  cancel-in-progress: false
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    environment: github-pages
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir site
+          cp -r index.html sw.js manifest.json icon.svg icon-192.png icon-512.png apple-touch-icon.png fx vendor susto site/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - uses: actions/deploy-pages@v4

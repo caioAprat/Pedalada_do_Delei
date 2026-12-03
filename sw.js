@@ -1,7 +1,7 @@
 // Pedalada do Delei - Service Worker
 // IMPORTANTE: sempre que publicar uma versão nova do app, aumente o número abaixo
 // (e o VERSAO dentro do index.html). É isso que faz aparecer o aviso "Nova versão disponível".
-const VERSAO = '6.0.5';
+const VERSAO = '6.0.6';
 const CACHE = 'pedalada-app-' + VERSAO;
 const CACHE_FONTES = 'pedalada-fontes';
 const ARQUIVOS = ['./', './index.html', './manifest.json', './icon.svg', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './vendor/gsap.min.js', './vendor/ScrollTrigger.min.js', './vendor/SplitText.min.js', './vendor/ScrambleTextPlugin.min.js', './vendor/CustomEase.min.js', './vendor/CustomWiggle.min.js', './fx/movimento.js', './fx/vivo.js', './vendor/three.min.js'];
@@ -26,7 +26,7 @@ self.addEventListener('message', event => {
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
     const nomes = await caches.keys();
-    await Promise.all(nomes.filter(n => n !== CACHE && n !== CACHE_FONTES).map(n => caches.delete(n)));
+    await Promise.all(nomes.filter(n => n.startsWith('pedalada-app-') && n !== CACHE).map(n => caches.delete(n)));
     await self.clients.claim();
   })());
 });
